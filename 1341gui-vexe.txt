@@ -202,7 +202,7 @@ notificationLayout.Padding = UDim.new(0, 6)
 notificationLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 notificationLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 notificationLayout.Parent = notificationContainer
-Notify("Welcome to 1341GUIv3 !", "Have fun!", 3)
+Notify("Welcome to 1341GUIvexe !", "Have fun!", 3)
 -- Main frame
 local mainFrame = Instance.new("Frame")
 mainFrame.Name            = generate_string(math_random(1, 10))
