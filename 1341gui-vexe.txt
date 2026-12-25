@@ -795,3 +795,101 @@ FunctionManager:register("overdrive cracked", function()
 loadstring(game:HttpGet("https://api.project-reverse.org/run/eyJpZCI6IjYzMWZhYjE3LTNmNzEtNGViZS05YzA0LTMxMGFkYTEyYjdlOCIsImtpbmQiOiJsb2FkZXIiLCJ2aXN1YWwiOnsiaWQiOiJtbTJvdmVyZHJpdmUifX0"))()
 end, "game script", "mm2 script")
 
+FunctionManager.CategorizedFunctions.Executor = FunctionManager.CategorizedFunctions.Executor or {}
+if not table.find(FunctionManager.Categories, "Executor") then
+	table.insert(FunctionManager.Categories, "Executor")
+end
+
+local executorFrame = Instance.new("Frame", mainFrame)
+executorFrame.Name = generate_string(math_random(1, 10))
+executorFrame.Size = gridFrame.Size
+executorFrame.Position = gridFrame.Position
+executorFrame.BackgroundTransparency = 1
+executorFrame.Visible = false
+
+local codeScroll = Instance.new("ScrollingFrame", executorFrame)
+codeScroll.Name = generate_string(math_random(1, 10))
+codeScroll.Size = UDim2.new(1, 0, 1, -38)
+codeScroll.Position = UDim2.new(0, 0, 0, 0)
+codeScroll.BackgroundColor3 = Color3.fromRGB(20, 20, 60)
+codeScroll.BorderSizePixel = 0
+codeScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+codeScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+codeScroll.ScrollBarThickness = 6
+
+local codeBox = Instance.new("TextBox", codeScroll)
+codeBox.Name = generate_string(math_random(1, 10))
+codeBox.Size = UDim2.new(1, -12, 1, 0)
+codeBox.Position = UDim2.new(0, 6, 0, 4)
+codeBox.BackgroundTransparency = 1
+codeBox.TextColor3 = Color3.new(1, 1, 1)
+codeBox.PlaceholderText = "Paste script here..."
+codeBox.PlaceholderColor3 = Color3.fromRGB(160, 160, 200)
+codeBox.Text = ""
+codeBox.Font = Enum.Font.Code
+codeBox.TextSize = 14
+codeBox.TextXAlignment = Enum.TextXAlignment.Left
+codeBox.TextYAlignment = Enum.TextYAlignment.Top
+codeBox.MultiLine = true
+codeBox.ClearTextOnFocus = false
+codeBox.TextWrapped = true
+codeBox.AutomaticSize = Enum.AutomaticSize.Y
+
+local executeBtn = Instance.new("TextButton", executorFrame)
+executeBtn.Name = generate_string(math_random(1, 10))
+executeBtn.Size = UDim2.new(0.5, -2, 0, 34)
+executeBtn.Position = UDim2.new(0, 0, 1, -34)
+executeBtn.Text = "Execute"
+executeBtn.Font = Enum.Font.SourceSansBold
+executeBtn.TextSize = 18
+executeBtn.TextColor3 = Color3.new(1, 1, 1)
+executeBtn.BackgroundColor3 = Color3.fromRGB(80, 170, 255)
+executeBtn.BorderSizePixel = 0
+
+local clearBtn = Instance.new("TextButton", executorFrame)
+clearBtn.Name = generate_string(math_random(1, 10))
+clearBtn.Size = UDim2.new(0.5, -2, 0, 34)
+clearBtn.Position = UDim2.new(0.5, 2, 1, -34)
+clearBtn.Text = "Clear"
+clearBtn.Font = Enum.Font.SourceSansBold
+clearBtn.TextSize = 18
+clearBtn.TextColor3 = Color3.new(1, 1, 1)
+clearBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 110)
+clearBtn.BorderSizePixel = 0
+
+executeBtn.MouseButton1Click:Connect(function()
+	local code = codeBox.Text
+	if code == "" then
+		NotifyERROR("Script box is empty!")
+		return
+	end
+	local fn, compileErr = loadstring(code)
+	if not fn then
+		NotifyERROR(tostring(compileErr))
+		return
+	end
+	local ok, runErr = pcall(fn)
+	if ok then
+		Notify("Script executed!", "Executor", 2)
+	else
+		NotifyERROR(tostring(runErr))
+	end
+end)
+
+clearBtn.MouseButton1Click:Connect(function()
+	codeBox.Text = ""
+	Notify("Cleared!", "Executor", 1.5)
+end)
+
+local function syncExecutorTab()
+	local isExec = FunctionManager:getCurrentCategory() == "Executor"
+	local isMin = mainFrame.BackgroundTransparency == 1
+	executorFrame.Visible = isExec and not isMin
+	gridFrame.Visible = (not isExec) and not isMin
+end
+
+leftCat.MouseButton1Click:Connect(syncExecutorTab)
+rightCat.MouseButton1Click:Connect(syncExecutorTab)
+minBtn.MouseButton1Click:Connect(syncExecutorTab)
+syncExecutorTab()
+
