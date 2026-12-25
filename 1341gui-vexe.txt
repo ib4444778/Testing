@@ -906,6 +906,28 @@ minBtn.MouseButton1Click:Connect(function()
 	task.defer(syncExecutorTab)
 end)
 
+local alwaysOnTopEnabled = false
+local alwaysOnTopConn
+
+local function setAlwaysOnTop(state)
+	alwaysOnTopEnabled = state
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screenGui.DisplayOrder = state and 2147483647 or 0
+
+	if alwaysOnTopConn then
+		alwaysOnTopConn:Disconnect()
+		alwaysOnTopConn = nil
+	end
+
+	if state then
+		alwaysOnTopConn = RunService.RenderStepped:Connect(function()
+			if screenGui and screenGui.Parent and screenGui.DisplayOrder ~= 2147483647 then
+				screenGui.DisplayOrder = 2147483647
+			end
+		end)
+	end
+end
+
 updateGrid()
 
 
