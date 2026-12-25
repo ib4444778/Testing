@@ -883,13 +883,29 @@ end)
 
 local function syncExecutorTab()
 	local isExec = FunctionManager:getCurrentCategory() == "Executor"
-	local isMin = mainFrame.BackgroundTransparency == 1
-	executorFrame.Visible = isExec and not isMin
-	gridFrame.Visible = (not isExec) and not isMin
+	executorFrame.Visible = isExec and (not minimized)
+	gridFrame.Visible = (not isExec) and (not minimized)
 end
 
-leftCat.MouseButton1Click:Connect(syncExecutorTab)
-rightCat.MouseButton1Click:Connect(syncExecutorTab)
-minBtn.MouseButton1Click:Connect(syncExecutorTab)
-syncExecutorTab()
+local origUpdateGrid = updateGrid
+updateGrid = function()
+	origUpdateGrid()
+	local isExec = FunctionManager:getCurrentCategory() == "Executor"
+	if isExec then
+		for _, c in ipairs(gridFrame:GetChildren()) do
+			if c:IsA("TextButton") then
+				c:Destroy()
+			end
+		end
+	end
+	syncExecutorTab()
+end
+
+FunctionManager.OnFunctionAdded.Event:Connect(updateGrid)
+minBtn.MouseButton1Click:Connect(function()
+	task.defer(syncExecutorTab)
+end)
+
+updateGrid()
+
 
