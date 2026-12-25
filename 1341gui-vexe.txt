@@ -122,6 +122,7 @@ local screenGui = Instance.new("ScreenGui")
 screenGui.Name        = generate_string(math_random(1, 10))
 local die = screenGui.Name
 screenGui.ResetOnSpawn= false
+screenGui.DisplayOrder = 2147483647
 screenGui.Parent      = PlayerGui
 local notificationContainer = Instance.new("Frame")
 notificationContainer.Name = "NotificationContainer"
