@@ -1,0 +1,797 @@
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local PhysicsService = game:GetService("PhysicsService")
+local Character       = Player.Character or Player.CharacterAdded:Wait()
+local Humanoid        = Character:WaitForChild("Humanoid")
+local HRP             = Character:WaitForChild("HumanoidRootPart")
+local Mouse           = Player:GetMouse()
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MarketplaceService = game:GetService("MarketplaceService")
+local StarterGui = game:GetService("StarterGui")
+local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
+local player = Player
+
+local PlaceId = game.PlaceId
+local JobId = game.JobId
+--settings
+local infjump = false
+local invisRunning = false
+local noclipOn = false
+local noclipConn
+local hoverHeight
+local bindFrame, bindConn, waitingBindFunction
+local customBinds = {}
+local infJumpEnabled = false
+local infJumpConnection = nil
+local espOn = false
+local spinOn = false
+local spinBAV, lockBP
+local savedCFrame
+local invisRunning = false
+local InvisibleCharacter = nil
+local OriginalCharacter = nil
+local voidConn = nil
+local flyingEnabled = false
+local invisRunning = false
+local flyBG, flyBV, flyConn
+local ray = workspace.CurrentCamera:ScreenPointToRay(Mouse.X, Mouse.Y)
+local hit, pos = workspace:FindPartOnRay(ray, Character)
+--GUI settings
+local GUI_WIDTH     = 400
+local GUI_HEIGHT    = 320
+local TITLE_HEIGHT  = 30
+local NAV_HEIGHT    = 30
+local FOOTER_HEIGHT = 30
+local GRID_PADDING  = 4
+local GRID_COLUMNS  = 4
+
+math.randomseed(os.time())
+local character_set = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+local string_sub = string.sub
+local math_random = math.random
+local table_concat = table.concat
+local character_set_amount = #character_set
+local number_one = 1
+local default_length = 10
+
+
+
+local function generate_string(length)
+	local random_string = {}
+
+	for int = number_one, length or default_length do
+		local random_number = math_random(number_one, character_set_amount)
+		local character = string_sub(character_set, random_number, random_number)
+
+		random_string[#random_string + number_one] = character
+	end
+
+	return table_concat(random_string)
+end
+-- Function manager with descriptions
+local FunctionManager = {
+	CategorizedFunctions = { All = {} },
+	Categories          = { "All" },
+	CurrentCategoryIndex= 1,
+	Descriptions        = {},
+	ISFE = {},
+	OnFunctionAdded     = Instance.new("BindableEvent"),
+}
+
+function FunctionManager:register(name, callback, category, description, FE)
+	category = category or "General"
+	if not self.CategorizedFunctions[category] then
+		self.CategorizedFunctions[category] = {}
+		table.insert(self.Categories, category)
+	end
+	self.CategorizedFunctions[category][name] = callback
+	self.CategorizedFunctions.All[name]        = callback
+	self.Descriptions[name]                    = description or ""
+	self.ISFE[name]                    = FE or "yes"
+	if description == "NOT FE" then
+		self.ISFE[name] = "no"
+	end
+	self.OnFunctionAdded:Fire(category, name, callback)
+	self.OnFunctionAdded:Fire("All",      name, callback)
+	
+end
+
+function FunctionManager:getCurrentCategory()
+	return self.Categories[self.CurrentCategoryIndex]
+end
+
+function FunctionManager:cycleCategory()
+	self.CurrentCategoryIndex = self.CurrentCategoryIndex % #self.Categories + 1
+	return self:getCurrentCategory()
+end
+
+
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name        = generate_string(math_random(1, 10))
+local die = screenGui.Name
+screenGui.ResetOnSpawn= false
+screenGui.Parent      = PlayerGui
+local notificationContainer = Instance.new("Frame")
+notificationContainer.Name = "NotificationContainer"
+notificationContainer.Size = UDim2.new(1, 0, 1, 0)
+notificationContainer.Position = UDim2.new(0, 0, 0, 0)
+notificationContainer.BackgroundTransparency = 1
+notificationContainer.ZIndex = 100
+notificationContainer.Parent = screenGui
+local function Notify(text, title, duration)
+	duration = duration or 4
+
+	local frame = Instance.new("Frame")
+	frame.AnchorPoint = Vector2.new(1, 1)
+	frame.Size = UDim2.new(0, 300, 0, 70)
+	frame.Position = UDim2.new(1, 320, 1, -10)
+	frame.BackgroundColor3 = Color3.fromRGB(80,170,255)
+	frame.BackgroundTransparency = 0
+	frame.BorderSizePixel = 0
+	frame.ZIndex = 200
+	frame.Parent = notificationContainer
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Size = UDim2.new(1, -10, 0, 24)
+	titleLabel.Position = UDim2.new(0, 5, 0, 4)
+	titleLabel.Font = Enum.Font.SourceSansBold
+	titleLabel.Text = title or "Notice"
+	titleLabel.TextColor3 = Color3.new(1, 1, 1)
+	titleLabel.TextSize = 18
+	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+	titleLabel.ZIndex = 201
+	titleLabel.Parent = frame
+
+	local bodyLabel = Instance.new("TextLabel")
+	bodyLabel.BackgroundTransparency = 1
+	bodyLabel.Size = UDim2.new(1, -10, 1, -30)
+	bodyLabel.Position = UDim2.new(0, 5, 0, 28)
+	bodyLabel.Font = Enum.Font.SourceSans
+	bodyLabel.Text = text or ""
+	bodyLabel.TextColor3 = Color3.new(1, 1, 1)
+	bodyLabel.TextSize = 14
+	bodyLabel.TextWrapped = true
+	bodyLabel.TextXAlignment = Enum.TextXAlignment.Left
+	bodyLabel.ZIndex = 201
+	bodyLabel.Parent = frame
+
+	task.defer(function()
+		local slideIn = TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(1, -10, 1, -10)
+		})
+		slideIn:Play()
+	end)
+
+
+	task.delay(duration, function()
+		local fadeOut = TweenService:Create(frame, TweenInfo.new(0.3), {
+			BackgroundTransparency = 1,
+			Position = UDim2.new(1, 320, 1, -10)
+		})
+		local titleFade = TweenService:Create(titleLabel, TweenInfo.new(0.3), {TextTransparency = 1})
+		local bodyFade = TweenService:Create(bodyLabel, TweenInfo.new(0.3), {TextTransparency = 1})
+
+		fadeOut:Play()
+		titleFade:Play()
+		bodyFade:Play()
+
+		fadeOut.Completed:Wait()
+		frame:Destroy()
+	end)
+end
+
+
+
+
+local notificationLayout = Instance.new("UIListLayout")
+notificationLayout.SortOrder = Enum.SortOrder.LayoutOrder
+notificationLayout.Padding = UDim.new(0, 6)
+notificationLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+notificationLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+notificationLayout.Parent = notificationContainer
+Notify("Welcome to 1341GUIv3 !", "Have fun!", 3)
+-- Main frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Name            = generate_string(math_random(1, 10))
+mainFrame.Size            = UDim2.new(0, GUI_WIDTH, 0, GUI_HEIGHT)
+mainFrame.Position        = UDim2.new(0.5, -GUI_WIDTH/2, 0.5, -GUI_HEIGHT/2)
+mainFrame.BackgroundColor3= Color3.fromRGB(15,15,45)
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent          = screenGui
+
+-- Tooltip
+local tooltip = Instance.new("TextLabel", screenGui)
+tooltip.Name               = generate_string(math_random(1, 10))
+tooltip.Size               = UDim2.new(0, 200, 0, 40)
+tooltip.BackgroundColor3   = Color3.fromRGB(30,30,30)
+tooltip.BorderSizePixel    = 0
+tooltip.Visible            = false
+tooltip.ZIndex             = 100
+tooltip.ClipsDescendants   = false
+tooltip.TextColor3         = Color3.fromRGB(255, 255, 255)
+tooltip.TextWrapped = true
+-- Title bar
+local titleBar = Instance.new("Frame", mainFrame)
+titleBar.Name             = generate_string(math_random(1, 10))
+titleBar.Size             = UDim2.new(1,0,0,TITLE_HEIGHT)
+titleBar.BackgroundColor3 = Color3.fromRGB(20,20,90)
+titleBar.BorderSizePixel  = 0
+
+local titleLabel = Instance.new("TextLabel", titleBar)
+titleLabel.Size           = UDim2.new(1,-60,1,0)
+titleLabel.Position       = UDim2.new(0,4,0,0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text           = "project:1341GUI v3 (public access)"
+titleLabel.Font           = Enum.Font.SourceSansBold
+titleLabel.TextSize       = 18
+titleLabel.TextColor3     = Color3.new(1,1,1)
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Name           = generate_string(math_random(1, 10))
+
+local minBtn = Instance.new("TextButton", titleBar)
+minBtn.Name               = generate_string(math_random(1, 10))
+minBtn.Size               = UDim2.new(0,30,1,0)
+minBtn.Position           = UDim2.new(1,-30,0,0)
+minBtn.Text               = "_"
+minBtn.Font               = Enum.Font.SourceSansBold
+minBtn.TextSize           = 18
+minBtn.TextColor3         = Color3.new(1,1,1)
+minBtn.BackgroundColor3   = Color3.fromRGB(80,170,255)
+minBtn.BorderSizePixel    = 0
+
+-- Drag system
+local UIS = game:GetService("UserInputService")
+
+local dragging = false
+local dragInput
+local dragStart
+local startPos
+
+local function updateDrag(input)
+	local delta = input.Position - dragStart
+
+	mainFrame.Position = UDim2.new(
+		startPos.X.Scale,
+		startPos.X.Offset + delta.X,
+		startPos.Y.Scale,
+		startPos.Y.Offset + delta.Y
+	)
+end
+
+titleBar.Active = true
+
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+titleBar.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement
+	or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		updateDrag(input)
+	end
+end)
+
+-- Category nav
+local catNav = Instance.new("Frame", mainFrame)
+catNav.Name               = generate_string(math_random(1, 10))
+catNav.Size               = UDim2.new(1,0,0,NAV_HEIGHT)
+catNav.Position           = UDim2.new(0,0,0,TITLE_HEIGHT)
+catNav.BackgroundTransparency = 1
+
+local leftCat = Instance.new("TextButton", catNav)
+leftCat.Size              = UDim2.new(0,50,1,0)
+leftCat.Text              = "<"
+leftCat.Font              = Enum.Font.SourceSansBold
+leftCat.TextSize          = 24
+leftCat.TextColor3        = Color3.new(1,1,1)
+leftCat.BackgroundColor3  = Color3.fromRGB(80,170,255)
+leftCat.BorderSizePixel   = 0
+leftCat.Name              = generate_string(math_random(1, 10))
+local catLabel = Instance.new("TextLabel", catNav)
+catLabel.Size             = UDim2.new(1,-100,1,0)
+catLabel.Position         = UDim2.new(0,50,0,0)
+catLabel.BackgroundTransparency = 1
+catLabel.Text             = "All"
+catLabel.Font             = Enum.Font.SourceSansBold
+catLabel.TextSize         = 18
+catLabel.TextColor3       = Color3.new(1,1,1)
+catNav.Name               = generate_string(math_random(1, 10))
+local rightCat = leftCat:Clone()
+rightCat.Parent           = catNav
+rightCat.Position         = UDim2.new(1,-50,0,0)
+rightCat.Text             = ">"
+rightCat.Name = generate_string(math_random(1, 10))
+
+-- Grid
+local gridFrame = Instance.new("ScrollingFrame", mainFrame)
+gridFrame.Name            = generate_string(math_random(1, 10))
+gridFrame.ClipsDescendants= true
+gridFrame.Size            = UDim2.new(1,-2*GRID_PADDING,0,GUI_HEIGHT-TITLE_HEIGHT-NAV_HEIGHT-FOOTER_HEIGHT-2*GRID_PADDING)
+gridFrame.Position        = UDim2.new(0,GRID_PADDING,0,TITLE_HEIGHT+NAV_HEIGHT+GRID_PADDING)
+gridFrame.BackgroundTransparency = 1
+
+local gridLayout = Instance.new("UIGridLayout", gridFrame)
+gridLayout.Name           = generate_string(math_random(1, 10))
+gridLayout.CellSize       = UDim2.new(0,(GUI_WIDTH-2*GRID_PADDING-(GRID_COLUMNS-1)*GRID_PADDING)/GRID_COLUMNS,0,40)
+gridLayout.CellPadding    = UDim2.new(0,GRID_PADDING,0,GRID_PADDING)
+gridLayout.SortOrder      = Enum.SortOrder.LayoutOrder
+
+-- Footer
+local footer = Instance.new("Frame", mainFrame)
+footer.Name               = generate_string(math_random(1, 10))
+footer.Size               = UDim2.new(1,0,0,FOOTER_HEIGHT)
+footer.Position           = UDim2.new(0,0,1,-FOOTER_HEIGHT)
+footer.BackgroundTransparency = 1
+
+local closeBtn = Instance.new("TextButton", footer)
+closeBtn.Size             = UDim2.new(1,0,1,0)
+closeBtn.Text             = "Close"
+closeBtn.Font             = Enum.Font.SourceSansBold
+closeBtn.TextSize         = 18
+closeBtn.TextColor3       = Color3.new(1,1,1)
+closeBtn.BackgroundColor3 = Color3.fromRGB(100,0,0)
+closeBtn.BorderSizePixel  = 0
+closeBtn.Name             = generate_string(math_random(1, 10))
+-- Minimize toggle
+local minimized = false
+minBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	if minimized == true then
+		mainFrame.BackgroundTransparency = 1
+	else
+		mainFrame.BackgroundTransparency = 0
+	end
+	gridFrame.Visible     = not minimized
+	catNav.Visible        = not minimized
+	footer.Visible        = not minimized
+	minBtn.Text           = minimized and "◻" or "_"
+end)
+local function NotifyERROR(text)
+	Notify(text, "ERROR", 3)
+end
+-- Build the grid and tooltips
+local function updateGrid()
+	for _, c in ipairs(gridFrame:GetChildren()) do
+		if c:IsA("TextButton") then c:Destroy() end
+	end
+	local cat = FunctionManager:getCurrentCategory()
+	catLabel.Text = cat
+
+	for name, cb in pairs(FunctionManager.CategorizedFunctions[cat]) do
+		local btn = Instance.new("TextButton")
+		local isFE = FunctionManager.ISFE[name]
+		btn.Size             = UDim2.new(1,0,0,40)
+		btn.BackgroundColor3 = Color3.fromRGB(80,170,255)
+		btn.BorderSizePixel  = 0
+		btn.Font             = Enum.Font.SourceSansBold
+		btn.TextSize         = 16
+		btn.TextColor3       = Color3.new(1,1,1)
+		btn.Text             = name
+		btn.TextWrapped      = true
+		btn.Parent           = gridFrame
+		btn.Name             = generate_string(math_random(1, 10))
+		if isFE == "no" then
+			btn.BackgroundColor3 = Color3.fromRGB(72, 100, 87)
+		end
+		-- tooltip
+		local desc = FunctionManager.Descriptions[name]
+		
+		btn.MouseMoved:Connect(function()
+			if desc ~= "" and desc ~= nil then
+				tooltip.Text     = desc
+				tooltip.Position = UDim2.new(0,Mouse.X,0,Mouse.Y - tooltip.Size.Y.Offset - 4)
+				tooltip.Visible = true
+			end
+		end)
+		btn.MouseLeave:Connect(function() tooltip.Visible = false end)
+
+		btn.MouseButton1Click:Connect(function()
+			pcall(cb)
+		end)
+	end
+end
+local logo = Instance.new("ImageLabel")
+logo.Name                 = generate_string(math_random(1, 10))
+logo.BackgroundTransparency = 1
+logo.Size                 = UDim2.new(1, 0, 0, 200)
+logo.Position             = UDim2.new(0, -78, 0, -168)
+logo.Image                = "rbxassetid://104173040784813"
+logo.ScaleType            = Enum.ScaleType.Fit              
+logo.Parent               = mainFrame
+-- nav buttons
+leftCat.MouseButton1Click:Connect(function()
+	FunctionManager.CurrentCategoryIndex = (FunctionManager.CurrentCategoryIndex - 2) % #FunctionManager.Categories + 1
+	updateGrid()
+end)
+rightCat.MouseButton1Click:Connect(function()
+	FunctionManager:cycleCategory()
+	updateGrid()
+end)
+closeBtn.MouseButton1Click:Connect(function()
+	screenGui:Destroy()
+end)
+FunctionManager.OnFunctionAdded.Event:Connect(updateGrid)
+
+
+
+-- Initialize
+updateGrid()
+
+FunctionManager:register("slap tower 4 op", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/Slap-Tower-4-Slap-Tower-4-43368"))()
+end, "slap tower 4", "Credits to original script maker!")
+
+FunctionManager:register("c00lkidd executor", function()
+loadstring(game:HttpGet("https://pastebin.com/raw/qMfRF1Q2"))()
+end, "universal", "Credits to original script maker!")
+
+FunctionManager:register("another forsaken", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/zxcursedsocute/Forsaken-Script/refs/heads/main/lua"))()
+end, "Forsaken", "Credits to original script maker!")
+
+FunctionManager:register("another forsaken 3", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/LolnotaKid/project/refs/heads/main/AutoBLOCKKKWAHV1"))()
+end, "Forsaken", "Credits to original script maker!")
+
+FunctionManager:register("forsaken 1", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/r3take/Forsakan/refs/heads/main/Viperware"))()
+end, "Forsaken", "Credits to original script maker!")
+
+FunctionManager:register("mm2", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Waguriiiii/Murder-mystery-2/refs/heads/main/Waguri.lua"))()
+end, "game script", "Credits to original script maker!")
+
+FunctionManager:register("auto block V12", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Cyborg883/CombatGuiNew/refs/heads/main/Auto%20Block%20V12"))()
+end, "strongest battlegrounds", "Credits to original script maker!")
+
+FunctionManager:register("combined tsb", function()
+loadstring(game:HttpGet("https://pastebin.com/raw/6kttcJ5u"))()
+end, "strongest battlegrounds", "Credits to original script maker!")
+
+FunctionManager:register("kick fling", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/platinww/CrustyMain/refs/heads/main/universal/DropKick.lua"))()
+end, "universal", "only r15 game")
+
+FunctionManager:register("omniman fly gui", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/giobolqvi1/Omni-man-fly-by-GioBolqv1/refs/heads/main/omniman.lua"))()
+end, "universal", "only r15 game")
+
+FunctionManager:register("Aimbot with esp", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/FPS-Flick-script-beta-version-try-it-76504"))()
+end, "universal", "idk")
+
+FunctionManager:register("peta peta original", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/petaschoolscr/Petapetaschool/refs/heads/main/obf_Ci1HEvK8VD8f3DfeoPJQ028d50KcIUyx5tbRl030TU5GTs0YaITUDxm45pLa2rX7.txt"))()
+end, "peta peta", "idk")
+
+FunctionManager:register("peta peta school", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/petaschoolscr/Petapetaschool/refs/heads/main/obf_Ci1HEvK8VD8f3DfeoPJQ028d50KcIUyx5tbRl030TU5GTs0YaITUDxm45pJa2rX7.txt"))()
+end, "peta peta", "idk")
+
+FunctionManager:register("mimic player", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ZyroOnTop/CopyMimicScript/refs/heads/main/byZyro"))()
+end, "universal", "idk")
+
+FunctionManager:register("byte by night", function()
+loadstring(game:HttpGet("https://api.luarmor.net/files/v4/loaders/504156fbdf2655ac615674b169fb7b3a.lua"))()
+end, "game script", "idk")
+
+FunctionManager:register("die of death", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/thuker-evader/Die-of-death/refs/heads/main/Red%20hub"))()
+end, "game script", "idk")
+
+FunctionManager:register("Snakes and ladders", function()
+loadstring(game:HttpGet("https://pastebin.com/raw/jM0K9GFr"))()
+end, "game script", "idk")
+
+FunctionManager:register("Eternal night", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/FNAF:-Eternal-Nights-OP-Script-FNAF-81180"))()
+end, "random", "Garbage script")
+
+FunctionManager:register("Aooni nightmare", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/BLUE-MOONAOONI-Nightmare-NEW-UPDATED-MOD-MENU-126958"))()
+end, "game script", "idk")
+
+FunctionManager:register("c00lclan v3", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ib4444778/Codec/refs/heads/main/C00LCLANV3.lua"))()
+end, "universal", "very c00l script")
+
+FunctionManager:register("prison life", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/zenss555a/script/refs/heads/main/Prison-Life.lua", true))()
+end, "game script", "c00l script")
+
+FunctionManager:register("hide and seek (indo)", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ib4444778/1341GUIv1/refs/heads/main/obfuscated_script-1778138700421.lua.txt"))()
+end, "game script", "very c00l script")
+
+FunctionManager:register("slap tower 4", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/Slap-Tower-4-Slap-Tower-4-Fast-Hub-Auto-Troll-Slap-Grab-Fly-GUI-43538"))()
+end, "slap tower 4", "Credits to original script maker!")
+
+FunctionManager:register("monkey bomb tag", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/gumanba/Scripts/main/MonkeyBombTag"))()
+end, "game script", "c00l script")
+
+FunctionManager:register("steal cookies", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/gumanba/Scripts/refs/heads/main/STEALCOOKIES"))()
+end, "game script", "c00l script")
+
+FunctionManager:register("animal hospital", function()
+loadstring(game:HttpGet("https://pastebin.com/raw/mTBKAjEv"))()
+end, "game script", "c00l script")
+
+FunctionManager:register("untitled tag game", function()
+loadstring(game:HttpGet("https://pastebin.com/raw/FswM78FV"))()
+end, "game script", "c00l script")
+
+FunctionManager:register("untitled tag game (Reserve)", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Eeeeeeeeeeerer/Aa/refs/heads/main/utgremake"))()
+end, "game script", "This is a backup script, in case the second script in the first script dies or is deleted.")
+
+FunctionManager:register("Airwalk", function()
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+
+local airWalkOn = false
+local platformY = 0
+
+local function addRoundCorner(guiObject, radius)
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius)
+    corner.Parent = guiObject
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AirWalkGUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local mainFrame = Instance.new("Frame", screenGui)
+mainFrame.Size = UDim2.new(0, 200, 0, 150)
+mainFrame.Position = UDim2.new(0.5, -100, 0.5, -75)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+mainFrame.BackgroundTransparency = 0.3
+mainFrame.BorderColor3 = Color3.new(0, 0, 0)
+mainFrame.BorderSizePixel = 2
+mainFrame.Active = true
+mainFrame.Draggable = true
+addRoundCorner(mainFrame, 10)
+
+local closeButton = Instance.new("TextButton", mainFrame)
+closeButton.Text = "X"
+closeButton.Size = UDim2.new(0, 30, 0, 30)
+closeButton.Position = UDim2.new(1, -35, 0, 5)
+closeButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+addRoundCorner(closeButton, 6)
+
+local minimizeButton = Instance.new("TextButton", mainFrame)
+minimizeButton.Text = "-"
+minimizeButton.Size = UDim2.new(0, 30, 0, 30)
+minimizeButton.Position = UDim2.new(1, -70, 0, 5)
+minimizeButton.BackgroundColor3 = Color3.fromRGB(255, 170, 0)
+addRoundCorner(minimizeButton, 6)
+
+local airWalkButton = Instance.new("TextButton", mainFrame)
+airWalkButton.Text = "Air Walk"
+airWalkButton.Size = UDim2.new(0.8, 0, 0, 40)
+airWalkButton.Position = UDim2.new(0.1, 0, 0.3, 0)
+airWalkButton.BackgroundColor3 = Color3.fromRGB(100, 255, 100)
+addRoundCorner(airWalkButton, 8)
+
+local heightLabel = Instance.new("TextLabel", mainFrame)
+heightLabel.Size = UDim2.new(0.8, 0, 0, 30)
+heightLabel.Position = UDim2.new(0.1, 0, 0.65, 0)
+heightLabel.BackgroundTransparency = 1
+heightLabel.TextColor3 = Color3.new(1, 1, 1)
+heightLabel.TextScaled = true
+heightLabel.Text = "Height: -"
+
+local ballButton = Instance.new("TextButton", screenGui)
+ballButton.Size = UDim2.new(0, 50, 0, 50)
+ballButton.Position = UDim2.new(0, 20, 0.5, -25)
+ballButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+ballButton.BackgroundTransparency = 0.3
+ballButton.Visible = false
+ballButton.Active = true
+ballButton.Draggable = true
+addRoundCorner(ballButton, 25)
+
+local awLabel = Instance.new("TextLabel", ballButton)
+awLabel.Text = "AW"
+awLabel.Size = UDim2.new(1, 0, 1, 0)
+awLabel.BackgroundTransparency = 1
+awLabel.TextColor3 = Color3.new(1, 1, 1)
+awLabel.TextScaled = true
+awLabel.Font = Enum.Font.GothamBold
+
+local platform = Instance.new("Part")
+platform.Anchored = true
+platform.Size = Vector3.new(5, 1, 5)
+platform.Transparency = 1
+platform.CanCollide = false
+platform.Parent = workspace
+
+local function onCharacterAdded(newCharacter)
+    character = newCharacter
+    humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+end
+
+player.CharacterAdded:Connect(onCharacterAdded)
+
+game:GetService("RunService").RenderStepped:Connect(function()
+    if airWalkOn and humanoidRootPart then
+        platform.Position = Vector3.new(
+            humanoidRootPart.Position.X,
+            platformY,
+            humanoidRootPart.Position.Z
+        )
+        platform.CanCollide = true
+    else
+        platform.CanCollide = false
+    end
+    
+    if humanoidRootPart then
+        heightLabel.Text = "Height: " .. string.format("%.3f", humanoidRootPart.Position.Y)
+    end
+end)
+
+airWalkButton.MouseButton1Click:Connect(function()
+    if humanoidRootPart then
+        platformY = humanoidRootPart.Position.Y - 3
+        airWalkOn = not airWalkOn
+        platform.CanCollide = airWalkOn
+    end
+end)
+
+closeButton.MouseButton1Click:Connect(function()
+    screenGui:Destroy()
+    platform:Destroy()
+end)
+
+minimizeButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = false
+    ballButton.Visible = true
+end)
+
+ballButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = true
+    ballButton.Visible = false
+end)
+end, "universal", "c00l for trolling")
+
+FunctionManager:register("Tmb backdoor", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-TMB-Backdoor-Scanner-113412"))()
+end, "get backdoor", "only work in backdoored game")
+
+FunctionManager:register("silent assasint", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/carterx2008/Script/refs/heads/main/%25SilentAssassins%25.lua"))()
+end, "game script", "idk")
+
+FunctionManager:register("who slapped", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/gumanba/Scripts/main/FindWhoSlapped"))()
+end, "game script", "idk")
+
+FunctionManager:register("night vision", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Enhanced-Nightvision-87408"))()
+end, "universal", "nice for a dark game")
+
+FunctionManager:register("anti slap", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Anti-Slap-or-Fling-FOR-TROLL-GAMES-40702"))()
+end, "universal", "idk this SCRIPT good for slap tower 4 or other game ?")
+
+FunctionManager:register("lalol hub backdoor", function()
+loadstring(game:HttpGet('https://raw.githubusercontent.com/Its-LALOL/LALOL-Hub/main/Backdoor-Scanner/script'))()
+end, "get backdoor", "only work in backdoored game")
+
+FunctionManager:register("starlight backdoor", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-starlight-archive-46524"))()
+end, "get backdoor", "only work in backdoored game")
+
+FunctionManager:register("inf jump", function()
+infJumpEnabled = not infJumpEnabled
+
+	if infJumpEnabled then
+		local debounce = false
+
+		infJumpConnection = UserInputService.JumpRequest:Connect(function()
+			if debounce then return end
+			debounce = true
+
+			local character = Player.Character
+			local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+			if humanoid then
+				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+			end
+
+			task.wait()
+			debounce = false
+		end)
+	else
+		if infJumpConnection then
+			infJumpConnection:Disconnect()
+			infJumpConnection = nil
+		end
+	end
+end, "random", "jump")
+
+FunctionManager:register("Infinite Yield", function()
+loadstring(game:HttpGet('https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source'))()
+end, "Admin ", "The classic admin commands script!")
+
+FunctionManager:register("PART ORBIT", function()
+	loadstring(game:HttpGet("https://pastebin.com/raw/aZjaAr6F", true))()
+end, "random", "Probs better orbit")
+
+FunctionManager:register("auto block", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/r3take/Forsakan/refs/heads/main/Guest"))()
+end, "Forsaken", "Suitable to be combined with all three")
+
+FunctionManager:register("mini c00lgui", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-c00lgui-by-team-cCXR-69932"))()
+end, "universal", "wow ITS c00lgui")
+
+FunctionManager:register("invisGUI", function()
+loadstring(game:HttpGet("https://pastebin.com/raw/3Rnd9rHf"))()
+end, "universal", "Credits go to the original creator")
+
+FunctionManager:register("7yd7 emote script", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-7yd7-I-Emote-Script-48024"))()
+end, "universal", "only R15 game")
+
+FunctionManager:register("Invis gui V2", function()
+	loadstring(game:HttpGet("https://pastebin.com/raw/hracJzLa"))()
+end, "Trolling", "Credits to the original maker!")
+
+FunctionManager:register("fake HD admin fly", function()
+loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Fake-Admin-Fly-Script-143792"))()
+end, "universal", "credits to the real owner")
+
+FunctionManager:register("Doors", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/doram44/cheesy/refs/heads/main/cheesy.lua"))()
+end, "game script", "the key is = joincheesydsc ")
+
+FunctionManager:register("R6 animation GUI", function()
+loadstring(game:HttpGet("https://pastebin.com/raw/Vy9vixPT"))()
+end, "universal", "credits to the real owner,only R6 game")
+
+FunctionManager:register("ice hub Brookhaven", function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/NewIceHub/BrookhavenRP/refs/heads/main/Source.lua"))()
+end, "game script", "credits to the real owner")
+
+FunctionManager:register("overdrive cracked", function()
+loadstring(game:HttpGet("https://api.project-reverse.org/run/eyJpZCI6IjYzMWZhYjE3LTNmNzEtNGViZS05YzA0LTMxMGFkYTEyYjdlOCIsImtpbmQiOiJsb2FkZXIiLCJ2aXN1YWwiOnsiaWQiOiJtbTJvdmVyZHJpdmUifX0"))()
+end, "game script", "mm2 script")
+
